@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ApiError, apiRequest, apiUrl } from '@/lib/api';
 import { AddMessageDialog } from './add-message-dialog';
 
@@ -13,6 +13,7 @@ type Message = {
   id: string; source: string; type: string; sender?: string | null; subject?: string | null; content?: string | null;
   externalId?: string | null; status: string; classificationConfidence?: number | null; classificationReason?: string | null;
   departmentId?: string | null; assignedToId?: string | null; receivedAt: string; createdAt: string;
+  reviewedAt?: string | null; reviewedById?: string | null;
   department?: { id: string; name: string } | null; assignedTo?: User | null; processing?: Processing | null;
 };
 type Attachment = { id: string; originalFilename: string; mimeType: string; extension: string; sizeBytes: number; uploadedById?: string | null; createdAt: string };
@@ -67,6 +68,12 @@ function statusClass(status?: string | null): string {
   return `status-pill status-${(status || 'unknown').toLowerCase().replaceAll('_', '-')}`;
 }
 
+function isProcessing(message: Message | null | undefined): boolean {
+  if (!message) return false;
+  if (message.processing) return ['PENDING', 'PROCESSING', 'RETRY_PENDING'].includes(message.processing.status);
+  return message.status === 'RECEIVED' && message.processing === undefined;
+}
+
 export default function Home() {
   const [addingMessage, setAddingMessage] = useState(false);
   const token = useSyncExternalStore(subscribeSession, readSessionToken, () => null);
@@ -113,10 +120,17 @@ export default function Home() {
   const [assignment, setAssignment] = useState('');
   const [reviewNote, setReviewNote] = useState('');
   const [reviewDepartment, setReviewDepartment] = useState('');
+  const reviewSubmitting = useRef(false);
+  const [reviewFeedback, setReviewFeedback] = useState<{ messageId: string; kind: 'success' | 'error'; text: string } | null>(null);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [creatingWorkspace, setCreatingWorkspace] = useState(false);
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
 
+  const selectedMessage = detail?.id === selected?.id ? detail : selected;
+  const selectedProcessing = isProcessing(selectedMessage);
+  const hasProcessing = !!list?.data.some(isProcessing) || isProcessing(selectedMessage);
+  const latestList = useRef(list);
+  useEffect(() => { latestList.current = list; }, [list]);
   const workspace = workspaces.find((item) => item.id === workspaceId) ?? null;
   const role = workspace?.members?.[0]?.role ?? 'AGENT';
   const isAdmin = role === 'OWNER' || role === 'ADMIN';
@@ -176,10 +190,7 @@ export default function Home() {
     return () => controller.abort();
   }, [token, workspaceId, refreshKey, handleError]);
 
-  useEffect(() => {
-    if (!token || !workspaceId) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
+  const listPath = useMemo(() => {
       const params = new URLSearchParams({ view, page: String(page), limit: '20', sortBy: 'createdAt', sortOrder: 'desc' });
       if (query.trim()) params.set('search', query.trim());
       if (departmentId) params.set('departmentId', departmentId);
@@ -191,13 +202,61 @@ export default function Home() {
       if (dateTo) params.set('dateTo', dateTo);
       if (minConfidence) params.set('minConfidence', minConfidence);
       if (maxConfidence) params.set('maxConfidence', maxConfidence);
+      return `/workspaces/${workspaceId}/messages?${params.toString()}`;
+  }, [workspaceId, view, page, query, departmentId, source, status, processingStatus, assignedToId, dateFrom, dateTo, minConfidence, maxConfidence]);
+
+  useEffect(() => {
+    if (!token || !workspaceId) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
       setListBusy(true); setListError('');
-      apiRequest<PageResult<Message>>(`/workspaces/${workspaceId}/messages?${params.toString()}`, token, { signal: controller.signal })
+      apiRequest<PageResult<Message>>(listPath, token, { signal: controller.signal })
         .then(setList).catch((error: unknown) => { if (!controller.signal.aborted) setListError(handleError(error)); })
         .finally(() => { if (!controller.signal.aborted) setListBusy(false); });
     }, 220);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [token, workspaceId, view, query, departmentId, source, status, processingStatus, assignedToId, dateFrom, dateTo, minConfidence, maxConfidence, page, refreshKey, handleError]);
+  }, [token, workspaceId, listPath, refreshKey, handleError]);
+
+  const selectedId = selected?.id;
+  useEffect(() => {
+    if (!token || !workspaceId || section !== 'inbox' || !hasProcessing) return;
+    const controller = new AbortController();
+    let timer: number;
+    const poll = async () => {
+      try {
+        const result = await apiRequest<PageResult<Message>>(listPath, token, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        const completed = latestList.current?.data.some((previous) =>
+          isProcessing(previous) && !isProcessing(result.data.find((item) => item.id === previous.id)));
+        setList(result); setListError('');
+        if (completed) setRefreshKey((value) => value + 1);
+        if (selectedId && selectedProcessing) {
+          const base = `/workspaces/${workspaceId}/messages/${selectedId}`;
+          const [message, processing] = await Promise.all([
+            apiRequest<Message>(base, token, { signal: controller.signal }),
+            apiRequest<Processing>(`${base}/processing`, token, { signal: controller.signal }).catch((error: unknown) => {
+              if ((error as ApiError).status === 404) return null;
+              throw error;
+            }),
+          ]);
+          if (controller.signal.aborted) return;
+          setDetail((current) => current?.id === selectedId ? { ...current, ...message, processing } : current);
+          setDetailError('');
+          if (!isProcessing({ ...message, processing })) setRefreshKey((value) => value + 1);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          const message = handleError(error);
+          setListError(message);
+          if (selectedId && selectedProcessing) setDetailError(`${message} Automatic refresh will retry.`);
+        }
+      } finally {
+        if (!controller.signal.aborted) timer = window.setTimeout(() => void poll(), 5000);
+      }
+    };
+    timer = window.setTimeout(() => void poll(), 5000);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [token, workspaceId, section, hasProcessing, selectedId, selectedProcessing, listPath, handleError]);
 
   const refreshDetail = useCallback(async (messageId: string, fallbackProcessing?: Processing | null, currentToken = token, currentWorkspace = workspaceId) => {
     if (!currentToken || !currentWorkspace) return;
@@ -212,7 +271,7 @@ export default function Home() {
       ]);
       if (messageResult.status === 'rejected') throw messageResult.reason;
       const full = { ...messageResult.value, processing: processingResult.status === 'fulfilled' ? processingResult.value : fallbackProcessing ?? null };
-      setDetail(full);
+      setDetail((current) => current?.id === messageId ? full : current);
       setActivities(activityResult.status === 'fulfilled' ? activityResult.value.data : []);
       setAttachments(attachmentResult.status === 'fulfilled' ? attachmentResult.value : []);
       const optionalErrors = [activityResult, attachmentResult, processingResult].filter((result) => result.status === 'rejected');
@@ -269,13 +328,18 @@ export default function Home() {
     } catch (error) { setNotice(handleError(error)); } finally { setActionBusy(false); }
   }
 
+  function openMessage(message: Message) {
+    setReviewNote(''); setReviewDepartment(''); setReviewFeedback(null);
+    setSelected(message); setDetail(message); setAssignment(message.assignedToId ?? '');
+    void refreshDetail(message.id, message.processing);
+  }
+
   function messageCreated(id: string, notification: string) {
     setAddingMessage(false); setNotice(notification); setRefreshKey((value) => value + 1);
     clearFilters(); setSection('inbox'); setView('all'); setSelected(null); setDetail(null);
     if (!token) return;
     void apiRequest<Message>(`/workspaces/${workspaceId}/messages/${id}`, token).then((message) => {
-      setSelected(message); setDetail(message); setAssignment(message.assignedToId ?? '');
-      void refreshDetail(message.id, message.processing);
+      openMessage(message);
     }).catch(() => setNotice(`${notification} Open it from the inbox to view details.`));
   }
 
@@ -284,13 +348,35 @@ export default function Home() {
     await performAction(() => apiRequest(`/workspaces/${workspaceId}/messages/${selected.id}/assignment`, token, { method: 'PATCH', body: JSON.stringify({ assignedToId: assignment || null }) }), assignment ? 'Message assignment updated.' : 'Message unassigned.');
   }
 
-  async function reviewMessage(action: 'CONFIRM' | 'REJECT') {
-    if (!selected || !token) return;
-    const body: { action: string; reviewNote?: string; departmentId?: string } = { action };
+  async function reviewMessage(action: 'CONFIRM' | 'REJECT', correctDepartment = false) {
+    if (!selectedMessage || !token || reviewSubmitting.current ||
+        !['CLASSIFIED', 'NEEDS_REVIEW'].includes(selectedMessage.status)) return;
+    const messageId = selectedMessage.id;
+    if (correctDepartment && (!departments.some((item) => item.id === reviewDepartment && item.isActive) ||
+        reviewDepartment === selectedMessage.departmentId)) return;
+    const body: { action: 'CONFIRM' | 'REJECT'; reviewNote?: string; departmentId?: string } = { action };
     if (reviewNote.trim()) body.reviewNote = reviewNote.trim();
-    if (action === 'CONFIRM' && reviewDepartment && reviewDepartment !== (detail?.departmentId ?? selected.departmentId)) body.departmentId = reviewDepartment;
-    await performAction(() => apiRequest(`/workspaces/${workspaceId}/messages/${selected.id}/review`, token, { method: 'PATCH', body: JSON.stringify(body) }), action === 'CONFIRM' ? 'Message confirmed.' : 'Message rejected.');
-    setReviewNote(''); setReviewDepartment('');
+    if (action === 'CONFIRM' && correctDepartment) body.departmentId = reviewDepartment;
+    reviewSubmitting.current = true;
+    setActionBusy(true); setReviewFeedback(null);
+    try {
+      const updated = await apiRequest<Message>(`/workspaces/${workspaceId}/messages/${messageId}/review`, token, { method: 'PATCH', body: JSON.stringify(body) });
+      const text = action === 'REJECT' ? 'Message rejected.' : correctDepartment ? 'Department corrected and message confirmed.' : 'Message confirmed.';
+      setDetail((current) => current?.id === messageId ? { ...current, ...updated, processing: current.processing } : current);
+      setReviewFeedback({ messageId, kind: 'success', text });
+      setNotice(text); setRefreshKey((value) => value + 1);
+      setReviewNote(''); setReviewDepartment('');
+      await refreshDetail(messageId, selectedMessage.processing);
+    } catch (error) {
+      setReviewFeedback({ messageId, kind: 'error', text: handleError(error) });
+      if ((error as ApiError).status === 409) {
+        setRefreshKey((value) => value + 1);
+        await refreshDetail(messageId, selectedMessage.processing);
+      }
+    } finally {
+      reviewSubmitting.current = false;
+      setActionBusy(false);
+    }
   }
 
   async function uploadAttachment(file?: File) {
@@ -323,7 +409,6 @@ export default function Home() {
   }
 
   const counts = useMemo(() => ({ total: stats.all, unassigned: stats.unassigned, review: stats.needs_review, confirmed: stats.confirmed, failed: stats.failed_processing }), [stats]);
-  const selectedMessage = detail ?? selected;
 
   if (!token) return (
     <main className="auth-screen">
@@ -402,7 +487,7 @@ export default function Home() {
               </div>
               {listError && <div className="inline-error">{listError}</div>}
               <div className="table-wrap"><table><thead><tr><th>CONTACT</th><th>MESSAGE</th><th>CHANNEL</th><th>DEPARTMENT</th><th>CONFIDENCE</th><th>ASSIGNED TO</th><th>STATUS</th><th>PROCESSING</th><th>RECEIVED</th></tr></thead>
-                <tbody>{listBusy && !list ? <tr><td colSpan={9}><div className="table-state"><span className="spinner" /> Loading conversations…</div></td></tr> : list?.data.length ? list.data.map((message) => <tr key={message.id} className={`message-row ${selected?.id === message.id ? 'selected-row' : ''}`} onClick={() => { setSelected(message); setDetail(message); setAssignment(message.assignedToId ?? ''); void refreshDetail(message.id, message.processing); }}>
+                <tbody>{listBusy && !list ? <tr><td colSpan={9}><div className="table-state"><span className="spinner" /> Loading conversations…</div></td></tr> : list?.data.length ? list.data.map((message) => <tr key={message.id} className={`message-row ${message.status === 'NEEDS_REVIEW' ? 'review-row' : ''} ${selected?.id === message.id ? 'selected-row' : ''}`} onClick={() => openMessage(message)}>
                   <td><div className="contact-cell"><div className={`contact-avatar ${message.source.toLowerCase()}`}>{initials(message.sender || 'Unknown')}</div><div><strong>{message.sender || 'Unknown sender'}</strong><small>{message.source === 'EMAIL' ? 'Email contact' : 'Customer'}</small></div></div></td>
                   <td><div className="message-cell"><strong>{message.subject || `${message.type.toLowerCase()} message`}</strong><span>{message.content || 'No text preview available'}</span></div></td>
                   <td><span className="channel"><span className={`channel-mark ${message.source.toLowerCase()}`}>{message.source === 'EMAIL' ? '✉' : message.source === 'WHATSAPP' ? '◉' : message.source === 'SMS' ? '▱' : '↗'}</span>{message.source.replace('_', ' ')}</span></td>
@@ -433,14 +518,35 @@ export default function Home() {
         {detailError && <div className="detail-warning">{detailError}</div>}
         <div className="detail-scroll"><div className="detail-contact"><div className="contact-avatar detail-avatar">{initials(selectedMessage.sender || 'Unknown')}</div><div><h2>{selectedMessage.sender || 'Unknown sender'}</h2><p>{selectedMessage.source === 'EMAIL' ? 'Email conversation' : 'Customer conversation'}</p></div></div>
           <div className="detail-status-line"><span className={statusClass(selectedMessage.status)}>{selectedMessage.status.replaceAll('_', ' ').toLowerCase()}</span><span className={statusClass(selectedMessage.processing?.status)}>{selectedMessage.processing?.status?.replaceAll('_', ' ').toLowerCase() ?? 'not queued'}</span></div>
+          {selectedMessage.status === 'NEEDS_REVIEW' && <div className="review-notice" role="status">Awaiting staff review. Confirm the department or select a correction below.</div>}
           <section className="detail-section"><div className="section-title"><h3>Message</h3><span>{dateLabel(selectedMessage.receivedAt)}</span></div><h4>{selectedMessage.subject || 'No subject'}</h4><p className="message-body">{selectedMessage.content || 'This message has no text content.'}</p></section>
-          <section className="detail-section"><div className="section-title"><h3>Classification</h3>{typeof selectedMessage.classificationConfidence === 'number' && <span>{Math.round(selectedMessage.classificationConfidence * 100)}% confidence</span>}</div><div className="detail-meta"><div><span>Department</span><strong>{selectedMessage.department?.name ?? 'Uncategorized'}</strong></div><div><span>Channel</span><strong>{selectedMessage.source.replaceAll('_', ' ')}</strong></div><div><span>Message type</span><strong>{selectedMessage.type.toLowerCase()}</strong></div>{selectedMessage.classificationReason && <div className="reason-block"><span>AI explanation</span><p>{selectedMessage.classificationReason}</p></div>}</div>
+          <section className="detail-section"><div className="section-title"><h3>Classification</h3><span>{typeof selectedMessage.classificationConfidence === 'number' ? `${Math.round(selectedMessage.classificationConfidence * 100)}% confidence` : 'No confidence yet'}</span></div><div className="detail-meta"><div><span>Department</span><strong>{selectedMessage.department?.name ?? 'Uncategorized'}</strong></div><div><span>Channel</span><strong>{selectedMessage.source.replaceAll('_', ' ')}</strong></div><div><span>Message type</span><strong>{selectedMessage.type.toLowerCase()}</strong></div>{selectedMessage.classificationReason && <div className="reason-block"><span>AI explanation</span><p>{selectedMessage.classificationReason}</p></div>}</div>
             {selectedMessage.processing?.status === 'FAILED' && <div className="processing-failure"><strong>Processing needs attention</strong><span>{selectedMessage.processing.lastErrorCategory?.replaceAll('_', ' ') || 'Processing failed'} · {selectedMessage.processing.attemptCount ?? 0}/{selectedMessage.processing.maxAttempts ?? 0} attempts</span>{isAdmin && <button className="button primary small-button" disabled={actionBusy} onClick={() => void performAction(() => apiRequest(`/workspaces/${workspaceId}/messages/${selectedMessage.id}/processing/retry`, token!, { method: 'POST' }), 'Processing retry queued.')}>Retry processing</button>}</div>}
             {selectedMessage.processing?.status === 'PROCESSING' && <div className="processing-note"><span className="spinner" /> Classification is running in the background.</div>}
             {selectedMessage.status === 'RECEIVED' && (!selectedMessage.processing || selectedMessage.processing.status === 'COMPLETED') && <button className="button subtle full detail-action" disabled={actionBusy} onClick={() => void performAction(() => apiRequest(`/workspaces/${workspaceId}/messages/${selectedMessage.id}/classify`, token!, { method: 'POST' }), 'Classification requested.')}>Run classification</button>}
           </section>
           <section className="detail-section"><div className="section-title"><h3>Assignment</h3>{isAdmin && <span>Admin control</span>}</div>{selectedMessage.assignedTo ? <div className="assignment-current"><div className="mini-avatar">{initials(selectedMessage.assignedTo.name)}</div><div><strong>{selectedMessage.assignedTo.name}</strong><span>{selectedMessage.assignedTo.email}</span></div></div> : <p className="muted compact">No teammate assigned yet.</p>}{isAdmin && <div className="assignment-controls"><select value={assignment} onChange={(event) => setAssignment(event.target.value)}><option value="">Unassigned</option>{members.map((member) => <option key={member.user.id} value={member.user.id}>{member.user.name} · {member.role.toLowerCase()}</option>)}</select><button className="button primary small-button" disabled={actionBusy || assignment === (selectedMessage.assignedToId ?? '')} onClick={() => void assignMessage()}>Save</button></div>}</section>
-          {(selectedMessage.status === 'CLASSIFIED' || selectedMessage.status === 'NEEDS_REVIEW') && <section className="detail-section review-box"><div className="section-title"><h3>Staff review</h3><span>Confirm or correct</span></div><label className="field-label">Department correction<select value={reviewDepartment || selectedMessage.departmentId || ''} onChange={(event) => setReviewDepartment(event.target.value)}><option value="">Keep current department</option>{departments.filter((item) => item.isActive).map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label><label className="field-label">Review note <span className="optional">Optional</span><textarea maxLength={1000} rows={2} value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} placeholder="Add a short note for the audit history" /></label><div className="review-actions"><button className="button reject-button" disabled={actionBusy} onClick={() => void reviewMessage('REJECT')}>Reject</button><button className="button primary" disabled={actionBusy} onClick={() => void reviewMessage('CONFIRM')}>Confirm message</button></div></section>}
+          <section className="detail-section review-box">
+            <div className="section-title"><h3>Staff review</h3><span className={statusClass(selectedMessage.status)}>{selectedMessage.status.replaceAll('_', ' ').toLowerCase()}</span></div>
+            {reviewFeedback?.messageId === selectedMessage.id && <div className={reviewFeedback.kind === 'error' ? 'detail-warning' : 'review-notice'} role={reviewFeedback.kind === 'error' ? 'alert' : 'status'}>{reviewFeedback.text}</div>}
+            {(selectedMessage.status === 'CLASSIFIED' || selectedMessage.status === 'NEEDS_REVIEW') ? <>
+              <p className="muted compact">Suggested department: <strong>{selectedMessage.department?.name ?? 'None'}</strong>. Review the confidence and AI explanation above.</p>
+              <label className="field-label">Department correction
+                <select value={reviewDepartment} disabled={actionBusy} onChange={(event) => setReviewDepartment(event.target.value)}>
+                  <option value="">Select another department</option>
+                  {departments.filter((item) => item.isActive && item.id !== selectedMessage.departmentId).map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
+                </select>
+              </label>
+              <label className="field-label">Review note <span className="optional">Optional</span>
+                <textarea maxLength={1000} rows={2} disabled={actionBusy} value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} placeholder="Add a short note for the audit history" />
+              </label>
+              <div className="review-actions">
+                <button className="button reject-button" disabled={actionBusy} onClick={() => void reviewMessage('REJECT')}>Reject</button>
+                <button className="button subtle" disabled={actionBusy || !reviewDepartment} onClick={() => void reviewMessage('CONFIRM', true)}>Confirm correction</button>
+                <button className="button primary" disabled={actionBusy || !selectedMessage.departmentId} onClick={() => void reviewMessage('CONFIRM')}>{actionBusy ? 'Saving…' : 'Confirm message'}</button>
+              </div>
+            </> : <p className="muted compact">{selectedMessage.status === 'CONFIRMED' || selectedMessage.status === 'REJECTED' ? `Reviewed${selectedMessage.reviewedAt ? ` on ${dateLabel(selectedMessage.reviewedAt)}` : ''}.` : 'Review is available after classification.'}</p>}
+          </section>
           <section className="detail-section"><div className="section-title"><h3>Attachments</h3><label className={`button subtle small-button upload-button ${uploadBusy ? 'disabled' : ''}`}>{uploadBusy ? 'Uploading…' : 'Upload'}<input type="file" hidden disabled={uploadBusy} accept=".pdf,.png,.jpg,.jpeg,.txt" onChange={(event) => { void uploadAttachment(event.target.files?.[0]); event.currentTarget.value = ''; }} /></label></div>{attachments.length ? <div className="attachment-list">{attachments.map((attachment) => <div className="attachment-row" key={attachment.id}><span className="file-icon">▤</span><div><strong>{attachment.originalFilename}</strong><span>{attachment.mimeType} · {(attachment.sizeBytes / 1024).toFixed(0)} KB</span></div><button className="icon-button" title="Download attachment" aria-label={`Download ${attachment.originalFilename}`} onClick={() => void downloadAttachment(attachment)}>↓</button>{(isAdmin || attachment.uploadedById === user?.id) && <button className="icon-button danger-icon" title="Delete attachment" aria-label={`Delete ${attachment.originalFilename}`} onClick={() => void deleteAttachment(attachment)}>×</button>}</div>)}</div> : <p className="muted compact">No attachments on this message.</p>}</section>
           <section className="detail-section activity-section"><div className="section-title"><h3>Activity history</h3><span>{activities.length} events</span></div>{activities.length ? <div className="activity-list">{activities.map((activity) => <div className="activity-item" key={activity.id}><span className="activity-dot" /><div><strong>{activity.description}</strong><span>{activity.performedBy?.name ?? 'System'} · {dateLabel(activity.createdAt)}</span>{typeof activity.metadata?.reviewNote === 'string' && <p className="activity-note">{activity.metadata.reviewNote}</p>}</div></div>)}</div> : <p className="muted compact">{detailBusy ? 'Loading activity…' : 'No activity has been recorded yet.'}</p>}</section>
         </div>

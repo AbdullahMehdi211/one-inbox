@@ -22,7 +22,7 @@ const classification_types_1 = require("./classification.types");
 const common_2 = require("@nestjs/common");
 const client_2 = require("@prisma/client");
 const message_activity_service_1 = require("../activity/message-activity.service");
-const allowedDepartments = ['Sales', 'Finance', 'Recovery', 'Customer Service & Complaints', 'Marketing & Leads', 'File Transfer & Possession'];
+const classification_departments_1 = require("./classification-departments");
 let ClassificationService = ClassificationService_1 = class ClassificationService {
     prisma;
     config;
@@ -55,9 +55,12 @@ let ClassificationService = ClassificationService_1 = class ClassificationServic
                 throw new common_1.ConflictException('Processing lease was lost');
         }
         const departments = await this.prisma.department.findMany({ where: { workspaceId, isActive: true }, select: { id: true, name: true } });
+        const availableNames = classification_departments_1.allowedDepartments.filter((name) => departments.some((department) => department.name.trim().toLowerCase() === name.toLowerCase()));
+        if (!availableNames.length)
+            throw new common_1.BadGatewayException('No supported active departments available');
         let output;
         try {
-            output = await this.provider.classify({ content: message.content ?? '', subject: message.subject, sender: message.sender });
+            output = await this.provider.classify({ content: message.content ?? '', subject: message.subject, sender: message.sender }, availableNames);
         }
         catch (error) {
             if (error instanceof common_1.BadGatewayException || error instanceof common_1.ServiceUnavailableException)
@@ -71,11 +74,11 @@ let ClassificationService = ClassificationService_1 = class ClassificationServic
         const department = departments.find((item) => {
             const normalizedDepartmentName = item.name.trim().toLowerCase();
             return normalizedDepartmentName === normalizedModelName &&
-                allowedDepartments.some((name) => name.toLowerCase() === normalizedDepartmentName);
+                availableNames.some((name) => name.toLowerCase() === normalizedDepartmentName);
         });
         if (!department)
             throw new common_1.BadGatewayException('Classification provider returned an unavailable department');
-        const status = output.confidence < threshold ? client_1.MessageStatus.NEEDS_REVIEW : client_1.MessageStatus.CLASSIFIED;
+        const status = output.needsReview || output.confidence < threshold ? client_1.MessageStatus.NEEDS_REVIEW : client_1.MessageStatus.CLASSIFIED;
         const existingPayload = message.rawPayload;
         const preservedPayload = existingPayload && typeof existingPayload === 'object' && !Array.isArray(existingPayload)
             ? existingPayload
@@ -118,6 +121,7 @@ let ClassificationService = ClassificationService_1 = class ClassificationServic
         const result = value;
         return typeof result.departmentName === 'string' && result.departmentName.trim().length > 0 &&
             typeof result.confidence === 'number' && Number.isFinite(result.confidence) && result.confidence >= 0 && result.confidence <= 1 &&
+            typeof result.needsReview === 'boolean' &&
             typeof result.reason === 'string' && result.reason.trim().length > 0 &&
             !!result.entities && typeof result.entities === 'object' && !Array.isArray(result.entities) &&
             Object.values(result.entities).every((item) => typeof item === 'string');

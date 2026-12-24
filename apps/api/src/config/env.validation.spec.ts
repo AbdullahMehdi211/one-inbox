@@ -1,6 +1,13 @@
 import { validateEnvironment } from './env.validation';
 
 describe('validateEnvironment', () => {
+  it('validates the bounded Ollama timeout', () => {
+    expect(validateEnvironment({}).OLLAMA_TIMEOUT_MS).toBe('120000');
+    expect(validateEnvironment({ OLLAMA_TIMEOUT_MS: '45000' }).OLLAMA_TIMEOUT_MS).toBe('45000');
+    for (const value of ['0', 'NaN', '600001', '1.5']) {
+      expect(() => validateEnvironment({ OLLAMA_TIMEOUT_MS: value })).toThrow('OLLAMA_TIMEOUT_MS');
+    }
+  });
   it('accepts safe development defaults', () => expect(validateEnvironment({ NODE_ENV: 'development' })).toMatchObject({ PORT: '4000', PROCESSING_CONCURRENCY: '1' }));
   it('rejects invalid URLs and numeric limits', () => {
     expect(() => validateEnvironment({ OLLAMA_BASE_URL: 'file:///etc' })).toThrow('OLLAMA_BASE_URL');

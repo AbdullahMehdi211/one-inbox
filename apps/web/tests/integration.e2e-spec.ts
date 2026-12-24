@@ -149,6 +149,25 @@ test.describe('One Inbox local integration', () => {
     await expect(page.getByText(`E2E quotation ${runId}`)).toBeVisible();
   });
 
+  test('automatically shows classification after adding a message', async ({ page }) => {
+    await signIn(page);
+    await page.getByRole('button', { name: /add message/i }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add message' });
+    await dialog.getByLabel('Sender').fill(`Customer ${runId}`);
+    await dialog.getByLabel('Message content').fill('Please send the invoice and receipt for my payment.');
+    await dialog.getByRole('button', { name: 'Add message' }).click();
+    const details = page.locator('.detail-panel');
+    await expect(details.getByRole('heading', { name: 'Classification' })).toBeVisible();
+    await expect(details.getByRole('button', { name: 'Confirm message' })).toBeVisible({ timeout: 110_000 });
+    await expect(details.getByText(/\d+% confidence/)).toBeVisible();
+    await expect(details.getByText('AI explanation')).toBeVisible();
+    const confirmRequest = page.waitForRequest((request) => request.method() === 'PATCH' && request.url().endsWith('/review'));
+    await details.getByRole('button', { name: 'Confirm message' }).click();
+    expect((await confirmRequest).postDataJSON()).toEqual({ action: 'CONFIRM' });
+    await expect(details.getByText('Message confirmed.')).toBeVisible();
+    await expect(details.getByRole('button', { name: 'Confirm message' })).toHaveCount(0);
+  });
+
   test('switches between authorized workspaces and denies another workspace user’s records', async ({ page }) => {
     await signIn(page);
     await page.getByLabel('Select workspace').selectOption(secondWorkspaceId);
@@ -247,10 +266,13 @@ test.describe('One Inbox local integration', () => {
     const departments = await jsonRequest<Array<{ id: string }>>(`/workspaces/${workspaceId}/departments`, { token });
     const correction = departments.find((department) => department.id !== current.departmentId)!;
     await page.locator('.review-box select').selectOption(correction.id);
-    await page.getByRole('button', { name: 'Confirm message' }).click();
-    await expect(page.getByText('Message confirmed.')).toBeVisible();
-    const confirmed = await jsonRequest<{ status: string }>(`/workspaces/${workspaceId}/messages/${primaryMessageId}`, { token });
+    const correctionRequest = page.waitForRequest((request) => request.method() === 'PATCH' && request.url().endsWith('/review'));
+    await page.getByRole('button', { name: 'Confirm correction' }).click();
+    expect((await correctionRequest).postDataJSON()).toMatchObject({ action: 'CONFIRM', departmentId: correction.id });
+    await expect(page.locator('.review-box').getByText('Department corrected and message confirmed.')).toBeVisible();
+    const confirmed = await jsonRequest<{ status: string; departmentId: string }>(`/workspaces/${workspaceId}/messages/${primaryMessageId}`, { token });
     expect(confirmed.status).toBe('CONFIRMED');
+    expect(confirmed.departmentId).toBe(correction.id);
     const reviewedHistory = await jsonRequest<{ data: Array<{ action: string; metadata?: Record<string, unknown> }> }>(`/workspaces/${workspaceId}/messages/${primaryMessageId}/activities?page=1&limit=20`, { token });
     const confirmation = reviewedHistory.data.find((activity) => activity.action === 'CONFIRMED');
     expect(confirmation?.metadata?.reviewNote).toBe('Confirmed during the local E2E integration run.');

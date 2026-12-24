@@ -7,8 +7,7 @@ import type { ClassificationProvider, ClassificationResult } from './classificat
 import { Inject } from '@nestjs/common';
 import { MessageActivityAction } from '@prisma/client';
 import { MessageActivityService } from '../activity/message-activity.service';
-
-const allowedDepartments = ['Sales', 'Finance', 'Recovery', 'Customer Service & Complaints', 'Marketing & Leads', 'File Transfer & Possession'];
+import { allowedDepartments } from './classification-departments';
 
 @Injectable()
 export class ClassificationService {
@@ -37,9 +36,11 @@ export class ClassificationService {
       if (!ownership) throw new ConflictException('Processing lease was lost');
     }
     const departments = await this.prisma.department.findMany({ where: { workspaceId, isActive: true }, select: { id: true, name: true } });
+    const availableNames = allowedDepartments.filter((name) => departments.some((department) => department.name.trim().toLowerCase() === name.toLowerCase()));
+    if (!availableNames.length) throw new BadGatewayException('No supported active departments available');
     let output: unknown;
     try {
-      output = await this.provider.classify({ content: message.content ?? '', subject: message.subject, sender: message.sender });
+      output = await this.provider.classify({ content: message.content ?? '', subject: message.subject, sender: message.sender }, availableNames);
     } catch (error) {
       if (error instanceof BadGatewayException || error instanceof ServiceUnavailableException) throw error;
       this.logger.warn('Classification provider failed');
@@ -50,10 +51,10 @@ export class ClassificationService {
     const department = departments.find((item) => {
       const normalizedDepartmentName = item.name.trim().toLowerCase();
       return normalizedDepartmentName === normalizedModelName &&
-        allowedDepartments.some((name) => name.toLowerCase() === normalizedDepartmentName);
+        availableNames.some((name) => name.toLowerCase() === normalizedDepartmentName);
     });
     if (!department) throw new BadGatewayException('Classification provider returned an unavailable department');
-    const status = output.confidence < threshold ? MessageStatus.NEEDS_REVIEW : MessageStatus.CLASSIFIED;
+    const status = output.needsReview || output.confidence < threshold ? MessageStatus.NEEDS_REVIEW : MessageStatus.CLASSIFIED;
     const existingPayload = message.rawPayload;
     const preservedPayload = existingPayload && typeof existingPayload === 'object' && !Array.isArray(existingPayload)
       ? existingPayload as Record<string, unknown>
@@ -93,6 +94,7 @@ export class ClassificationService {
     const result = value as Record<string, unknown>;
     return typeof result.departmentName === 'string' && result.departmentName.trim().length > 0 &&
       typeof result.confidence === 'number' && Number.isFinite(result.confidence) && result.confidence >= 0 && result.confidence <= 1 &&
+      typeof result.needsReview === 'boolean' &&
       typeof result.reason === 'string' && result.reason.trim().length > 0 &&
       !!result.entities && typeof result.entities === 'object' && !Array.isArray(result.entities) &&
       Object.values(result.entities as Record<string, unknown>).every((item) => typeof item === 'string');

@@ -60,7 +60,7 @@ let ProcessingJobsService = class ProcessingJobsService {
           "updatedAt" = NOW()
       FROM candidate
       WHERE job."id" = candidate."id"
-      RETURNING job."id", job."workspaceId", job."messageId", job."attemptCount", job."maxAttempts"
+      RETURNING job."id", job."workspaceId", job."messageId", job."attemptCount", job."maxAttempts", job."leaseToken"
     `);
         return rows[0] ?? null;
     }

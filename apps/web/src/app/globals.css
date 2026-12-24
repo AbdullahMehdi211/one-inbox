@@ -141,6 +141,9 @@ td { border-bottom: 1px solid #f0f3f1; color: #58665e; font-size: 10px; padding:
 .status-rejected, .status-failed { background: #fff0ef; color: #b75c53; }
 .status-processing { background: #edf1fc; color: #6271a4; }
 .status-unknown { background: #f1f2f2; color: #7d8882; }
+.message-row.review-row { background: #fffbf3; }
+.message-row.review-row:hover, .message-row.review-row.selected-row { background: #fff3dc; }
+.review-notice { background: #fff5e6; border: 1px solid #f0dbb5; border-radius: 8px; color: #79521e; font-size: 12px; line-height: 1.5; margin-bottom: 14px; padding: 10px 12px; }
 .received-cell { color: #89958d; white-space: nowrap; }
 .table-state { align-items: center; color: #8e9992; display: flex; font-size: 11px; gap: 9px; justify-content: center; min-height: 175px; }
 .empty-table { flex-direction: column; gap: 8px; }
@@ -232,7 +235,7 @@ td { border-bottom: 1px solid #f0f3f1; color: #58665e; font-size: 10px; padding:
 .field-label textarea { font-size: 10px; height: auto; padding: 9px; resize: vertical; }
 .optional { color: #a0aaa4; font-weight: 450; margin-left: 4px; }
 .review-box { background: #fbfcfb; margin: 0 -10px; padding: 14px 10px; }
-.review-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .reject-button { background: #fff; border-color: #efd8d5; color: #ad5f56; }
 .reject-button:hover { background: #fff5f3; }
 .attachment-list { display: flex; flex-direction: column; }

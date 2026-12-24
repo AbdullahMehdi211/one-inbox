@@ -31,6 +31,31 @@ describe('ProcessingJobsService', () => {
     expect(String(prisma.$queryRaw.mock.calls[0][0].strings.join(' '))).toContain('FOR UPDATE SKIP LOCKED');
   });
 
+  it('returns the same lease token written by the claim and uses it for subsequent updates', async () => {
+    let storedToken: string | undefined;
+    prisma.$queryRaw.mockImplementation(async (query: Prisma.Sql) => {
+      const sql = query.strings.join(' ');
+      storedToken = query.values[1] as string;
+      expect(sql).toContain('"leaseToken" = ');
+      expect(sql).toContain('job."leaseToken"');
+      return [{ id: 'job-1', workspaceId: 'ws-1', messageId: 'msg-1', attemptCount: 1, maxAttempts: 3, leaseToken: storedToken }];
+    });
+    prisma.messageProcessingJob.updateMany.mockImplementation(async ({ where }: any) => ({
+      count: where.leaseToken === storedToken ? 1 : 0,
+    }));
+    const job = await service.claimNext();
+    expect(storedToken).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    expect(job?.leaseToken).toBe(storedToken);
+    if (!job) throw new Error('Expected a claimed job');
+    await expect(service.renewLease(job)).resolves.toBe(true);
+    await expect(service.complete({ ...job, leaseToken: 'incorrect-token' })).resolves.toBe(false);
+    await expect(service.complete(job)).resolves.toBe(true);
+    await service.failAttempt(job, 'classification_unavailable', true);
+    expect(prisma.messageProcessingJob.updateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { id: job.id, status: MessageProcessingStatus.PROCESSING, leaseToken: storedToken } }),
+    );
+  });
+
   it('does not return a duplicate when another worker has already claimed the job', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([{ id: 'job-a' }]).mockResolvedValueOnce([]);
     const [first, second] = await Promise.all([service.claimNext(), service.claimNext()]);

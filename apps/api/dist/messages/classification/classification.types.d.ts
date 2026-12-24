@@ -1,6 +1,7 @@
 export interface ClassificationResult {
     departmentName: string;
     confidence: number;
+    needsReview: boolean;
     reason: string;
     entities: Record<string, string>;
 }
@@ -10,5 +11,5 @@ export interface ClassificationProvider {
         content: string;
         subject?: string | null;
         sender?: string | null;
-    }): Promise<unknown>;
+    }, departments: string[]): Promise<unknown>;
 }
