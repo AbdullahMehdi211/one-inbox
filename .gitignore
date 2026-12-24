@@ -10,3 +10,15 @@ apps/web/.env.local
 backups/
 apps/api/backups/
 apps/api/var/
+
+# Build output and tool caches
+**/dist/
+**/.next/
+**/out/
+**/coverage/
+**/test-results/
+**/playwright-report/
+**/.jest-cache/
+**/node-compile-cache/
+**/.tmp/
+**/*.tsbuildinfo
