@@ -1,0 +1,1 @@
+ALTER TYPE "MessageActivityAction" ADD VALUE 'DEPARTMENT_CHANGED';

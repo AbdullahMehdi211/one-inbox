@@ -1,0 +1,65 @@
+41d878f65995d3f06903835dc0cb7119
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+var _a, _b, _c;
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AuthController = void 0;
+const common_1 = require("@nestjs/common");
+const auth_service_1 = require("./auth.service");
+const register_dto_1 = require("./dto/register.dto");
+const login_dto_1 = require("./dto/login.dto");
+const jwt_auth_guard_1 = require("./jwt-auth/jwt-auth.guard");
+let AuthController = class AuthController {
+    authService;
+    constructor(authService) {
+        this.authService = authService;
+    }
+    register(dto) {
+        return this.authService.register(dto.name, dto.email, dto.password);
+    }
+    login(dto) {
+        return this.authService.login(dto.email, dto.password);
+    }
+    getProfile(req) {
+        return req.user;
+    }
+};
+exports.AuthController = AuthController;
+__decorate([
+    (0, common_1.Post)('register'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [typeof (_b = typeof register_dto_1.RegisterDto !== "undefined" && register_dto_1.RegisterDto) === "function" ? _b : Object]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "register", null);
+__decorate([
+    (0, common_1.Post)('login'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [typeof (_c = typeof login_dto_1.LoginDto !== "undefined" && login_dto_1.LoginDto) === "function" ? _c : Object]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "login", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Get)('me'),
+    __param(0, (0, common_1.Request)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "getProfile", null);
+exports.AuthController = AuthController = __decorate([
+    (0, common_1.Controller)('auth'),
+    __metadata("design:paramtypes", [typeof (_a = typeof auth_service_1.AuthService !== "undefined" && auth_service_1.AuthService) === "function" ? _a : Object])
+], AuthController);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiQzpcXFVzZXJzXFxBYmR1bGxhaFxcb25lLWluYm94XFxhcHBzXFxhcGlcXHNyY1xcYXV0aFxcYXV0aC5jb250cm9sbGVyLnRzIiwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7Ozs7QUFBQSwyQ0FPd0I7QUFFeEIsaURBQTZDO0FBQzdDLHFEQUFpRDtBQUNqRCwrQ0FBMkM7QUFDM0MsOERBQXlEO0FBR2xELElBQU0sY0FBYyxHQUFwQixNQUFNLGNBQWM7SUFDSTtJQUE3QixZQUE2QixXQUF3QjtRQUF4QixnQkFBVyxHQUFYLFdBQVcsQ0FBYTtJQUFHLENBQUM7SUFHekQsUUFBUSxDQUFTLEdBQWdCO1FBQy9CLE9BQU8sSUFBSSxDQUFDLFdBQVcsQ0FBQyxRQUFRLENBQzlCLEdBQUcsQ0FBQyxJQUFJLEVBQ1IsR0FBRyxDQUFDLEtBQUssRUFDVCxHQUFHLENBQUMsUUFBUSxDQUNiLENBQUM7SUFDSixDQUFDO0lBR0QsS0FBSyxDQUFTLEdBQWE7UUFDekIsT0FBTyxJQUFJLENBQUMsV0FBVyxDQUFDLEtBQUssQ0FBQyxHQUFHLENBQUMsS0FBSyxFQUFFLEdBQUcsQ0FBQyxRQUFRLENBQUMsQ0FBQztJQUN6RCxDQUFDO0lBSUQsVUFBVSxDQUFZLEdBQWtCO1FBQ3RDLE9BQU8sR0FBRyxDQUFDLElBQUksQ0FBQztJQUNsQixDQUFDO0NBQ0YsQ0FBQTtBQXRCWSx3Q0FBYztBQUl6QjtJQURDLElBQUEsYUFBSSxFQUFDLFVBQVUsQ0FBQztJQUNQLFdBQUEsSUFBQSxhQUFJLEdBQUUsQ0FBQTs7eURBQU0sMEJBQVcsb0JBQVgsMEJBQVc7OzhDQU1oQztBQUdEO0lBREMsSUFBQSxhQUFJLEVBQUMsT0FBTyxDQUFDO0lBQ1AsV0FBQSxJQUFBLGFBQUksR0FBRSxDQUFBOzt5REFBTSxvQkFBUSxvQkFBUixvQkFBUTs7MkNBRTFCO0FBSUQ7SUFGQyxJQUFBLGtCQUFTLEVBQUMsNkJBQVksQ0FBQztJQUN2QixJQUFBLFlBQUcsRUFBQyxJQUFJLENBQUM7SUFDRSxXQUFBLElBQUEsZ0JBQU8sR0FBRSxDQUFBOzs7O2dEQUVwQjt5QkFyQlUsY0FBYztJQUQxQixJQUFBLG1CQUFVLEVBQUMsTUFBTSxDQUFDO3lEQUV5QiwwQkFBVyxvQkFBWCwwQkFBVztHQUQxQyxjQUFjLENBc0IxQiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJDOlxcVXNlcnNcXEFiZHVsbGFoXFxvbmUtaW5ib3hcXGFwcHNcXGFwaVxcc3JjXFxhdXRoXFxhdXRoLmNvbnRyb2xsZXIudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHtcclxuICBDb250cm9sbGVyLFxyXG4gIFBvc3QsXHJcbiAgQm9keSxcclxuICBHZXQsXHJcbiAgVXNlR3VhcmRzLFxyXG4gIFJlcXVlc3QsXHJcbn0gZnJvbSAnQG5lc3Rqcy9jb21tb24nO1xyXG5cclxuaW1wb3J0IHsgQXV0aFNlcnZpY2UgfSBmcm9tICcuL2F1dGguc2VydmljZSc7XHJcbmltcG9ydCB7IFJlZ2lzdGVyRHRvIH0gZnJvbSAnLi9kdG8vcmVnaXN0ZXIuZHRvJztcclxuaW1wb3J0IHsgTG9naW5EdG8gfSBmcm9tICcuL2R0by9sb2dpbi5kdG8nO1xyXG5pbXBvcnQgeyBKd3RBdXRoR3VhcmQgfSBmcm9tICcuL2p3dC1hdXRoL2p3dC1hdXRoLmd1YXJkJztcclxuXHJcbkBDb250cm9sbGVyKCdhdXRoJylcclxuZXhwb3J0IGNsYXNzIEF1dGhDb250cm9sbGVyIHtcclxuICBjb25zdHJ1Y3Rvcihwcml2YXRlIHJlYWRvbmx5IGF1dGhTZXJ2aWNlOiBBdXRoU2VydmljZSkge31cclxuXHJcbiAgQFBvc3QoJ3JlZ2lzdGVyJylcclxuICByZWdpc3RlcihAQm9keSgpIGR0bzogUmVnaXN0ZXJEdG8pIHtcclxuICAgIHJldHVybiB0aGlzLmF1dGhTZXJ2aWNlLnJlZ2lzdGVyKFxyXG4gICAgICBkdG8ubmFtZSxcclxuICAgICAgZHRvLmVtYWlsLFxyXG4gICAgICBkdG8ucGFzc3dvcmQsXHJcbiAgICApO1xyXG4gIH1cclxuXHJcbiAgQFBvc3QoJ2xvZ2luJylcclxuICBsb2dpbihAQm9keSgpIGR0bzogTG9naW5EdG8pIHtcclxuICAgIHJldHVybiB0aGlzLmF1dGhTZXJ2aWNlLmxvZ2luKGR0by5lbWFpbCwgZHRvLnBhc3N3b3JkKTtcclxuICB9XHJcblxyXG4gIEBVc2VHdWFyZHMoSnd0QXV0aEd1YXJkKVxyXG4gIEBHZXQoJ21lJylcclxuICBnZXRQcm9maWxlKEBSZXF1ZXN0KCkgcmVxOiB7IHVzZXI6IGFueSB9KSB7XHJcbiAgICByZXR1cm4gcmVxLnVzZXI7XHJcbiAgfVxyXG59Il0sInZlcnNpb24iOjN9

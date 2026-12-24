@@ -1,0 +1,22 @@
+c1615b1b564caaa7532c3e8bee87b968
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ApiIngestionAdapter = void 0;
+const common_1 = require("@nestjs/common");
+const client_1 = require("@prisma/client");
+const adapter_validation_1 = require("./adapter-validation");
+let ApiIngestionAdapter = class ApiIngestionAdapter {
+    source = client_1.MessageSource.API;
+    adapt(payload) { return (0, adapter_validation_1.validateMessage)((0, adapter_validation_1.objectPayload)(payload), this.source); }
+};
+exports.ApiIngestionAdapter = ApiIngestionAdapter;
+exports.ApiIngestionAdapter = ApiIngestionAdapter = __decorate([
+    (0, common_1.Injectable)()
+], ApiIngestionAdapter);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiQzpcXFVzZXJzXFxBYmR1bGxhaFxcb25lLWluYm94XFxhcHBzXFxhcGlcXHNyY1xcbWVzc2FnZXNcXGluZ2VzdGlvblxcYWRhcHRlcnNcXGFwaS1pbmdlc3Rpb24uYWRhcHRlci50cyIsIm1hcHBpbmdzIjoiOzs7Ozs7Ozs7QUFBQSwyQ0FBNEM7QUFDNUMsMkNBQStDO0FBRy9DLDZEQUFzRTtBQUcvRCxJQUFNLG1CQUFtQixHQUF6QixNQUFNLG1CQUFtQjtJQUNyQixNQUFNLEdBQUcsc0JBQWEsQ0FBQyxHQUFHLENBQUM7SUFDcEMsS0FBSyxDQUFDLE9BQWdCLElBQStCLE9BQU8sSUFBQSxvQ0FBZSxFQUFDLElBQUEsa0NBQWEsRUFBQyxPQUFPLENBQUMsRUFBRSxJQUFJLENBQUMsTUFBTSxDQUFDLENBQUMsQ0FBQyxDQUFDO0NBQ3BILENBQUE7QUFIWSxrREFBbUI7OEJBQW5CLG1CQUFtQjtJQUQvQixJQUFBLG1CQUFVLEdBQUU7R0FDQSxtQkFBbUIsQ0FHL0IiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiQzpcXFVzZXJzXFxBYmR1bGxhaFxcb25lLWluYm94XFxhcHBzXFxhcGlcXHNyY1xcbWVzc2FnZXNcXGluZ2VzdGlvblxcYWRhcHRlcnNcXGFwaS1pbmdlc3Rpb24uYWRhcHRlci50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBJbmplY3RhYmxlIH0gZnJvbSAnQG5lc3Rqcy9jb21tb24nO1xuaW1wb3J0IHsgTWVzc2FnZVNvdXJjZSB9IGZyb20gJ0BwcmlzbWEvY2xpZW50JztcbmltcG9ydCB7IEluZ2VzdGlvbkFkYXB0ZXIgfSBmcm9tICcuLi9pbnRlcmZhY2VzL2luZ2VzdGlvbi1hZGFwdGVyLmludGVyZmFjZSc7XG5pbXBvcnQgeyBDcmVhdGVNZXNzYWdlRHRvIH0gZnJvbSAnLi4vLi4vZHRvL2NyZWF0ZS1tZXNzYWdlLmR0byc7XG5pbXBvcnQgeyBvYmplY3RQYXlsb2FkLCB2YWxpZGF0ZU1lc3NhZ2UgfSBmcm9tICcuL2FkYXB0ZXItdmFsaWRhdGlvbic7XG5cbkBJbmplY3RhYmxlKClcbmV4cG9ydCBjbGFzcyBBcGlJbmdlc3Rpb25BZGFwdGVyIGltcGxlbWVudHMgSW5nZXN0aW9uQWRhcHRlciB7XG4gIHJlYWRvbmx5IHNvdXJjZSA9IE1lc3NhZ2VTb3VyY2UuQVBJO1xuICBhZGFwdChwYXlsb2FkOiB1bmtub3duKTogUHJvbWlzZTxDcmVhdGVNZXNzYWdlRHRvPiB7IHJldHVybiB2YWxpZGF0ZU1lc3NhZ2Uob2JqZWN0UGF5bG9hZChwYXlsb2FkKSwgdGhpcy5zb3VyY2UpOyB9XG59XG4iXSwidmVyc2lvbiI6M30=

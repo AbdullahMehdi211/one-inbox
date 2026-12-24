@@ -1,0 +1,12 @@
+# Local credentials and runtime configuration
+.env
+.env.*
+!.env.example
+!.env.production.example
+apps/api/.env
+apps/web/.env.local
+
+# Local database backup artifacts and runtime files
+backups/
+apps/api/backups/
+apps/api/var/

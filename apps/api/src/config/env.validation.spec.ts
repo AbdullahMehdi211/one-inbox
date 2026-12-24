@@ -1,0 +1,16 @@
+import { validateEnvironment } from './env.validation';
+
+describe('validateEnvironment', () => {
+  it('accepts safe development defaults', () => expect(validateEnvironment({ NODE_ENV: 'development' })).toMatchObject({ PORT: '4000', PROCESSING_CONCURRENCY: '1' }));
+  it('rejects invalid URLs and numeric limits', () => {
+    expect(() => validateEnvironment({ OLLAMA_BASE_URL: 'file:///etc' })).toThrow('OLLAMA_BASE_URL');
+    expect(() => validateEnvironment({ PROCESSING_CONCURRENCY: 'NaN' })).toThrow('PROCESSING_CONCURRENCY');
+    expect(() => validateEnvironment({ CLASSIFICATION_CONFIDENCE_THRESHOLD: '1.2' })).toThrow('CLASSIFICATION_CONFIDENCE_THRESHOLD');
+  });
+  it('requires production database, strong JWT and explicit HTTPS origins', () => {
+    expect(() => validateEnvironment({ NODE_ENV: 'production' })).toThrow('DATABASE_URL');
+    const databaseUrl = 'postgresql://user:password@localhost/oneinbox';
+    expect(() => validateEnvironment({ NODE_ENV: 'production', DATABASE_URL: databaseUrl, JWT_SECRET: 'replace-with-a-long-secret-value', API_CORS_ORIGINS: 'https://example.com' })).toThrow('JWT_SECRET');
+    expect(() => validateEnvironment({ NODE_ENV: 'production', DATABASE_URL: databaseUrl, JWT_SECRET: 'a'.repeat(40), API_CORS_ORIGINS: 'http://example.com' })).toThrow('HTTPS');
+  });
+});

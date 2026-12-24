@@ -1,0 +1,15 @@
+# Known limitations
+
+- **Local AI dependency:** classification requires a reachable local Ollama service and installed model. Ollama is not a containerized dependency in the production Compose file; its host URL must be configured.
+- **Local attachment storage:** files use a local filesystem volume. There is no object storage, replication, or built-in cross-host synchronization.
+- **Backup scheduling:** scripts are manual. No automated schedule, retention policy, encryption-at-rest policy, or off-host copy is configured. Backups and attachments need coordinated recovery points.
+- **PowerShell database tools:** the current Windows host did not have host `pg_dump`/`pg_restore` on PATH. Container-native backup/restore succeeded, but direct PowerShell script execution still needs PostgreSQL client tools installed on an operator host.
+- **Rate limiting:** the API limiter is in-memory, per process, resets on restart, and is not shared across replicas. Keep reverse-proxy rate limits and trusted-IP configuration in front of any public endpoint.
+- **TLS/network controls:** production Compose publishes API and web ports but does not terminate TLS or configure an internet firewall. Public access requires operator-managed TLS termination, firewalling, and external access policy.
+- **Monitoring:** request/worker logs and health routes exist. There is no built-in metrics exporter or alerting. Observe instrumentation is optional and inactive until configured; no external service is required for normal operation.
+- **Worker health:** the worker has startup/shutdown logging and durable processing state but no separate HTTP liveness/readiness endpoint or Compose healthcheck. Operators should inspect its container/process state and confirm job progress.
+- **Integrations:** the five ingestion adapters accept simulated channel/API payloads. They are not live WhatsApp, email-provider, or SMS gateway integrations.
+- **Release verification scope:** the clean-install instructions were not exercised on a clean machine. Playwright uses the configured local development database and creates uniquely named test users/workspaces/messages that remain after the run. It must not target production or sensitive data.
+- **Restore verification:** a custom-format dump and restore worked with synthetic data in a disposable PostgreSQL database using container tools. The host PowerShell scripts themselves were not executed because host client binaries are absent; Prisma's schema engine also errored when checking status on the restored disposable URL, while direct migration-table counts matched and status on the configured development database passed.
+- **Responsive/accessibility coverage:** browser regression ran in the configured desktop Chrome profile. A complete device matrix and independent accessibility audit were not performed.
+- **Operational data:** the last attachment reconciliation found no records or orphan files at that moment. This is a point-in-time result, not a permanent storage guarantee.

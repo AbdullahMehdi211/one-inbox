@@ -1,0 +1,31 @@
+2ca3564fcfedad109d1af8a5c1e6634c
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.LoginDto = void 0;
+const class_validator_1 = require("class-validator");
+class LoginDto {
+    email;
+    password;
+}
+exports.LoginDto = LoginDto;
+__decorate([
+    (0, class_validator_1.IsEmail)(),
+    (0, class_validator_1.MaxLength)(254),
+    __metadata("design:type", String)
+], LoginDto.prototype, "email", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(8),
+    (0, class_validator_1.MaxLength)(72),
+    __metadata("design:type", String)
+], LoginDto.prototype, "password", void 0);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiQzpcXFVzZXJzXFxBYmR1bGxhaFxcb25lLWluYm94XFxhcHBzXFxhcGlcXHNyY1xcYXV0aFxcZHRvXFxsb2dpbi5kdG8udHMiLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7O0FBQUEscURBS3lCO0FBRXpCLE1BQWEsUUFBUTtJQUduQixLQUFLLENBQVM7SUFLZCxRQUFRLENBQVM7Q0FDbEI7QUFURCw0QkFTQztBQU5DO0lBRkMsSUFBQSx5QkFBTyxHQUFFO0lBQ1QsSUFBQSwyQkFBUyxFQUFDLEdBQUcsQ0FBQzs7dUNBQ0Q7QUFLZDtJQUhDLElBQUEsMEJBQVEsR0FBRTtJQUNWLElBQUEsMkJBQVMsRUFBQyxDQUFDLENBQUM7SUFDWixJQUFBLDJCQUFTLEVBQUMsRUFBRSxDQUFDOzswQ0FDRyIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJDOlxcVXNlcnNcXEFiZHVsbGFoXFxvbmUtaW5ib3hcXGFwcHNcXGFwaVxcc3JjXFxhdXRoXFxkdG9cXGxvZ2luLmR0by50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQge1xyXG4gIElzRW1haWwsXHJcbiAgSXNTdHJpbmcsXHJcbiAgTWluTGVuZ3RoLFxyXG4gIE1heExlbmd0aCxcclxufSBmcm9tICdjbGFzcy12YWxpZGF0b3InO1xyXG5cclxuZXhwb3J0IGNsYXNzIExvZ2luRHRvIHtcclxuICBASXNFbWFpbCgpXHJcbiAgQE1heExlbmd0aCgyNTQpXHJcbiAgZW1haWw6IHN0cmluZztcclxuXHJcbiAgQElzU3RyaW5nKClcclxuICBATWluTGVuZ3RoKDgpXHJcbiAgQE1heExlbmd0aCg3MilcclxuICBwYXNzd29yZDogc3RyaW5nO1xyXG59XHJcbiJdLCJ2ZXJzaW9uIjozfQ==

@@ -1,0 +1,24 @@
+6fc78c1e35372d893cbfc28fe500a75f
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AddMemberDto = void 0;
+const class_validator_1 = require("class-validator");
+class AddMemberDto {
+    email;
+}
+exports.AddMemberDto = AddMemberDto;
+__decorate([
+    (0, class_validator_1.IsEmail)(),
+    (0, class_validator_1.MaxLength)(254),
+    __metadata("design:type", String)
+], AddMemberDto.prototype, "email", void 0);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiQzpcXFVzZXJzXFxBYmR1bGxhaFxcb25lLWluYm94XFxhcHBzXFxhcGlcXHNyY1xcd29ya3NwYWNlc1xcZHRvXFxhZGQtbWVtYmVyLmR0by50cyIsIm1hcHBpbmdzIjoiOzs7Ozs7Ozs7Ozs7QUFDQSxxREFHeUI7QUFFekIsTUFBYSxZQUFZO0lBR3ZCLEtBQUssQ0FBUztDQUNmO0FBSkQsb0NBSUM7QUFEQztJQUZDLElBQUEseUJBQU8sR0FBRTtJQUNULElBQUEsMkJBQVMsRUFBQyxHQUFHLENBQUM7OzJDQUNEIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIkM6XFxVc2Vyc1xcQWJkdWxsYWhcXG9uZS1pbmJveFxcYXBwc1xcYXBpXFxzcmNcXHdvcmtzcGFjZXNcXGR0b1xcYWRkLW1lbWJlci5kdG8udHMiXSwic291cmNlc0NvbnRlbnQiOlsiXHJcbmltcG9ydCB7XHJcbiAgSXNFbWFpbCxcclxuICBNYXhMZW5ndGgsXHJcbn0gZnJvbSAnY2xhc3MtdmFsaWRhdG9yJztcclxuXHJcbmV4cG9ydCBjbGFzcyBBZGRNZW1iZXJEdG8ge1xyXG4gIEBJc0VtYWlsKClcclxuICBATWF4TGVuZ3RoKDI1NClcclxuICBlbWFpbDogc3RyaW5nO1xyXG59XHJcbiJdLCJ2ZXJzaW9uIjozfQ==

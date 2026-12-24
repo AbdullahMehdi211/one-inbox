@@ -1,0 +1,41 @@
+b6448025bccc6953c4e55104f7e96a07
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.RegisterDto = void 0;
+const class_validator_1 = require("class-validator");
+class RegisterDto {
+    name;
+    email;
+    password;
+}
+exports.RegisterDto = RegisterDto;
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(2),
+    (0, class_validator_1.MaxLength)(80),
+    __metadata("design:type", String)
+], RegisterDto.prototype, "name", void 0);
+__decorate([
+    (0, class_validator_1.IsEmail)(),
+    (0, class_validator_1.MaxLength)(254),
+    __metadata("design:type", String)
+], RegisterDto.prototype, "email", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(8),
+    (0, class_validator_1.MaxLength)(72),
+    (0, class_validator_1.Matches)(/^(?=.*[A-Za-z])(?=.*\d).+$/, {
+        message: 'Password must contain at least one letter and one number',
+    }),
+    __metadata("design:type", String)
+], RegisterDto.prototype, "password", void 0);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiQzpcXFVzZXJzXFxBYmR1bGxhaFxcb25lLWluYm94XFxhcHBzXFxhcGlcXHNyY1xcYXV0aFxcZHRvXFxyZWdpc3Rlci5kdG8udHMiLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7O0FBQUEscURBTXlCO0FBRXpCLE1BQWEsV0FBVztJQUl0QixJQUFJLENBQVM7SUFJYixLQUFLLENBQVM7SUFRZCxRQUFRLENBQVM7Q0FDbEI7QUFqQkQsa0NBaUJDO0FBYkM7SUFIQyxJQUFBLDBCQUFRLEdBQUU7SUFDVixJQUFBLDJCQUFTLEVBQUMsQ0FBQyxDQUFDO0lBQ1osSUFBQSwyQkFBUyxFQUFDLEVBQUUsQ0FBQzs7eUNBQ0Q7QUFJYjtJQUZDLElBQUEseUJBQU8sR0FBRTtJQUNULElBQUEsMkJBQVMsRUFBQyxHQUFHLENBQUM7OzBDQUNEO0FBUWQ7SUFOQyxJQUFBLDBCQUFRLEdBQUU7SUFDVixJQUFBLDJCQUFTLEVBQUMsQ0FBQyxDQUFDO0lBQ1osSUFBQSwyQkFBUyxFQUFDLEVBQUUsQ0FBQztJQUNiLElBQUEseUJBQU8sRUFBQyw0QkFBNEIsRUFBRTtRQUNyQyxPQUFPLEVBQUUsMERBQTBEO0tBQ3BFLENBQUM7OzZDQUNlIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIkM6XFxVc2Vyc1xcQWJkdWxsYWhcXG9uZS1pbmJveFxcYXBwc1xcYXBpXFxzcmNcXGF1dGhcXGR0b1xccmVnaXN0ZXIuZHRvLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7XHJcbiAgSXNFbWFpbCxcclxuICBJc1N0cmluZyxcclxuICBNaW5MZW5ndGgsXHJcbiAgTWF4TGVuZ3RoLFxyXG4gIE1hdGNoZXMsXHJcbn0gZnJvbSAnY2xhc3MtdmFsaWRhdG9yJztcclxuXHJcbmV4cG9ydCBjbGFzcyBSZWdpc3RlckR0byB7XHJcbiAgQElzU3RyaW5nKClcclxuICBATWluTGVuZ3RoKDIpXHJcbiAgQE1heExlbmd0aCg4MClcclxuICBuYW1lOiBzdHJpbmc7XHJcblxyXG4gIEBJc0VtYWlsKClcclxuICBATWF4TGVuZ3RoKDI1NClcclxuICBlbWFpbDogc3RyaW5nO1xyXG5cclxuICBASXNTdHJpbmcoKVxyXG4gIEBNaW5MZW5ndGgoOClcclxuICBATWF4TGVuZ3RoKDcyKVxyXG4gIEBNYXRjaGVzKC9eKD89LipbQS1aYS16XSkoPz0uKlxcZCkuKyQvLCB7XHJcbiAgICBtZXNzYWdlOiAnUGFzc3dvcmQgbXVzdCBjb250YWluIGF0IGxlYXN0IG9uZSBsZXR0ZXIgYW5kIG9uZSBudW1iZXInLFxyXG4gIH0pXHJcbiAgcGFzc3dvcmQ6IHN0cmluZztcclxufVxyXG4iXSwidmVyc2lvbiI6M30=

@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  AGENT
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+enum MessageSource {
+  WHATSAPP
+  EMAIL
+  SMS
+  WEB_UPLOAD
+  API
+}
+
+enum MessageType {
+  TEXT
+  VOICE
+  IMAGE
+  DOCUMENT
+}
+
+enum MessageStatus {
+  RECEIVED
+  CLASSIFIED
+  NEEDS_REVIEW
+  CONFIRMED
+  REJECTED
+}
+
+enum MessageActivityAction {
+  CREATED
+  CLASSIFIED
+  CONFIRMED
+  REJECTED
+  ASSIGNED
+  REASSIGNED
+  UNASSIGNED
+  DEPARTMENT_CHANGED
+  ATTACHMENT_UPLOADED
+  ATTACHMENT_DELETED
+}
+
+enum MessageProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  RETRY_PENDING
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  name         String
+  email        String     @unique
+  passwordHash String
+  status       UserStatus @default(ACTIVE)
+
+  memberships WorkspaceMember[]
+
+  assignedMessages    InboxMessage[]      @relation("AssignedMessages")
+  reviewedMessages    InboxMessage[]      @relation("ReviewedMessages")
+  messageActivities   MessageActivity[]   @relation("MessageActivityPerformer")
+  uploadedAttachments MessageAttachment[] @relation("AttachmentUploader")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@map("users")
+}
+
+model Workspace {
+  id       String @id @default(uuid()) @db.Uuid
+  name     String
+  slug     String @unique
+  timezone String @default("UTC")
+
+  members           WorkspaceMember[]
+  departments       Department[]
+  messages          InboxMessage[]
+  messageActivities MessageActivity[]
+  processingJobs    MessageProcessingJob[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String @id @default(uuid()) @db.Uuid
+  userId      String @db.Uuid
+  workspaceId String @db.Uuid
+
+  role   WorkspaceRole    @default(AGENT)
+  status MembershipStatus @default(ACTIVE)
+
+  joinedAt DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId, role])
+  @@index([userId, status])
+  @@map("workspace_members")
+}
+
+model Department {
+  id          String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+
+  name        String
+  description String?
+  isActive    Boolean @default(true)
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  messages  InboxMessage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId, isActive])
+  @@map("departments")
+}
+
+model InboxMessage {
+  id           String  @id @default(uuid()) @db.Uuid
+  workspaceId  String  @db.Uuid
+  departmentId String? @db.Uuid
+
+  source MessageSource
+  type   MessageType   @default(TEXT)
+  status MessageStatus @default(RECEIVED)
+
+  sender     String?
+  subject    String?
+  content    String?
+  mediaUrl   String?
+  externalId String?
+
+  classificationConfidence Float?
+  classificationReason     String?
+
+  rawPayload Json?
+
+  assignedToId String? @db.Uuid
+  reviewedById String? @db.Uuid
+
+  receivedAt DateTime  @default(now())
+  reviewedAt DateTime?
+
+  workspace  Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  assignedTo    User?                 @relation("AssignedMessages", fields: [assignedToId], references: [id], onDelete: SetNull)
+  reviewedBy    User?                 @relation("ReviewedMessages", fields: [reviewedById], references: [id], onDelete: SetNull)
+  activities    MessageActivity[]
+  attachments   MessageAttachment[]
+  processingJob MessageProcessingJob?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workspaceId, source, externalId])
+  @@index([workspaceId, status, receivedAt])
+  @@index([workspaceId, createdAt, id])
+  @@index([workspaceId, receivedAt])
+  @@index([workspaceId, source, createdAt, id])
+  @@index([workspaceId, assignedToId, createdAt, id])
+  @@index([workspaceId, departmentId])
+  @@index([assignedToId, status])
+  @@index([source, externalId])
+  @@map("inbox_messages")
+}
+
+model MessageProcessingJob {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  workspaceId         String                  @db.Uuid
+  messageId           String                  @unique @db.Uuid
+  status              MessageProcessingStatus @default(PENDING)
+  attemptCount        Int                     @default(0)
+  maxAttempts         Int                     @default(5)
+  nextRetryAt         DateTime                @default(now())
+  lastErrorCategory   String?
+  processingStartedAt DateTime?
+  leaseExpiresAt      DateTime?
+  leaseToken          String?                 @db.Uuid
+  completedAt         DateTime?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  message   InboxMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextRetryAt, createdAt])
+  @@index([workspaceId, status, createdAt])
+  @@index([status, leaseExpiresAt])
+  @@map("message_processing_jobs")
+}
+
+model MessageAttachment {
+  id               String       @id @default(uuid()) @db.Uuid
+  messageId        String       @db.Uuid
+  uploadedById     String?      @db.Uuid
+  originalFilename String
+  storedFilename   String       @unique
+  mimeType         String
+  extension        String
+  sizeBytes        Int
+  storageProvider  String       @default("local")
+  storageKey       String
+  createdAt        DateTime     @default(now())
+  message          InboxMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploadedBy       User?        @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([messageId, createdAt])
+  @@index([uploadedById])
+  @@map("message_attachments")
+}
+
+model MessageActivity {
+  id            String                @id @default(uuid()) @db.Uuid
+  workspaceId   String                @db.Uuid
+  messageId     String                @db.Uuid
+  performedById String?               @db.Uuid
+  action        MessageActivityAction
+  description   String
+  metadata      Json?
+  createdAt     DateTime              @default(now())
+
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  message     InboxMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  performedBy User?        @relation("MessageActivityPerformer", fields: [performedById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, messageId, createdAt])
+  @@index([performedById])
+  @@index([action])
+  @@map("message_activities")
+}

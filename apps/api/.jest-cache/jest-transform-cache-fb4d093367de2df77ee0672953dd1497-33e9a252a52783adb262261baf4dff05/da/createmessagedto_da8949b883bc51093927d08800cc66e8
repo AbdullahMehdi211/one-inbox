@@ -1,0 +1,113 @@
+ea1716a95774da5dbb29f71c891dfbab
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var _a;
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.CreateMessageDto = exports.MessageType = exports.MessageSource = void 0;
+const class_validator_1 = require("class-validator");
+var MessageSource;
+(function (MessageSource) {
+    MessageSource["WHATSAPP"] = "WHATSAPP";
+    MessageSource["EMAIL"] = "EMAIL";
+    MessageSource["SMS"] = "SMS";
+    MessageSource["WEB_UPLOAD"] = "WEB_UPLOAD";
+    MessageSource["API"] = "API";
+})(MessageSource || (exports.MessageSource = MessageSource = {}));
+var MessageType;
+(function (MessageType) {
+    MessageType["TEXT"] = "TEXT";
+    MessageType["VOICE"] = "VOICE";
+    MessageType["IMAGE"] = "IMAGE";
+    MessageType["DOCUMENT"] = "DOCUMENT";
+})(MessageType || (exports.MessageType = MessageType = {}));
+class CreateMessageDto {
+    source;
+    type;
+    departmentId;
+    sender;
+    subject;
+    content;
+    recipient;
+    originalLanguage;
+    receivedAt;
+    metadata;
+    mediaUrl;
+    externalId;
+}
+exports.CreateMessageDto = CreateMessageDto;
+__decorate([
+    (0, class_validator_1.IsEnum)(MessageSource),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "source", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEnum)(MessageType),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "type", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsUUID)(),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "departmentId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(255),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "sender", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(500),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "subject", void 0);
+__decorate([
+    (0, class_validator_1.ValidateIf)((dto) => !dto.type || dto.type === MessageType.TEXT),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(20000),
+    (0, class_validator_1.Matches)(/\S/, { message: 'Text messages must not be empty or whitespace only' }),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "content", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(255),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "recipient", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(64),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "originalLanguage", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsDateString)(),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "receivedAt", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsObject)(),
+    __metadata("design:type", typeof (_a = typeof Record !== "undefined" && Record) === "function" ? _a : Object)
+], CreateMessageDto.prototype, "metadata", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(2048),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "mediaUrl", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(255),
+    __metadata("design:type", String)
+], CreateMessageDto.prototype, "externalId", void 0);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiQzpcXFVzZXJzXFxBYmR1bGxhaFxcb25lLWluYm94XFxhcHBzXFxhcGlcXHNyY1xcbWVzc2FnZXNcXGR0b1xcY3JlYXRlLW1lc3NhZ2UuZHRvLnRzIiwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7QUFDQSxxREFVeUI7QUFFekIsSUFBWSxhQU1YO0FBTkQsV0FBWSxhQUFhO0lBQ3ZCLHNDQUFxQixDQUFBO0lBQ3JCLGdDQUFlLENBQUE7SUFDZiw0QkFBVyxDQUFBO0lBQ1gsMENBQXlCLENBQUE7SUFDekIsNEJBQVcsQ0FBQTtBQUNiLENBQUMsRUFOVyxhQUFhLDZCQUFiLGFBQWEsUUFNeEI7QUFFRCxJQUFZLFdBS1g7QUFMRCxXQUFZLFdBQVc7SUFDckIsNEJBQWEsQ0FBQTtJQUNiLDhCQUFlLENBQUE7SUFDZiw4QkFBZSxDQUFBO0lBQ2Ysb0NBQXFCLENBQUE7QUFDdkIsQ0FBQyxFQUxXLFdBQVcsMkJBQVgsV0FBVyxRQUt0QjtBQUVELE1BQWEsZ0JBQWdCO0lBRTNCLE1BQU0sQ0FBZ0I7SUFJdEIsSUFBSSxDQUFlO0lBSW5CLFlBQVksQ0FBVTtJQUt0QixNQUFNLENBQVU7SUFLaEIsT0FBTyxDQUFVO0lBTWpCLE9BQU8sQ0FBVTtJQUtqQixTQUFTLENBQVU7SUFLbkIsZ0JBQWdCLENBQVU7SUFJMUIsVUFBVSxDQUFVO0lBSXBCLFFBQVEsQ0FBMkI7SUFLbkMsUUFBUSxDQUFVO0lBS2xCLFVBQVUsQ0FBVTtDQUNyQjtBQXZERCw0Q0F1REM7QUFyREM7SUFEQyxJQUFBLHdCQUFNLEVBQUMsYUFBYSxDQUFDOztnREFDQTtBQUl0QjtJQUZDLElBQUEsNEJBQVUsR0FBRTtJQUNaLElBQUEsd0JBQU0sRUFBQyxXQUFXLENBQUM7OzhDQUNEO0FBSW5CO0lBRkMsSUFBQSw0QkFBVSxHQUFFO0lBQ1osSUFBQSx3QkFBTSxHQUFFOztzREFDYTtBQUt0QjtJQUhDLElBQUEsNEJBQVUsR0FBRTtJQUNaLElBQUEsMEJBQVEsR0FBRTtJQUNWLElBQUEsMkJBQVMsRUFBQyxHQUFHLENBQUM7O2dEQUNDO0FBS2hCO0lBSEMsSUFBQSw0QkFBVSxHQUFFO0lBQ1osSUFBQSwwQkFBUSxHQUFFO0lBQ1YsSUFBQSwyQkFBUyxFQUFDLEdBQUcsQ0FBQzs7aURBQ0U7QUFNakI7SUFKQyxJQUFBLDRCQUFVLEVBQUMsQ0FBQyxHQUFxQixFQUFFLEVBQUUsQ0FBQyxDQUFDLEdBQUcsQ0FBQyxJQUFJLElBQUksR0FBRyxDQUFDLElBQUksS0FBSyxXQUFXLENBQUMsSUFBSSxDQUFDO0lBQ2pGLElBQUEsMEJBQVEsR0FBRTtJQUNWLElBQUEsMkJBQVMsRUFBQyxLQUFLLENBQUM7SUFDaEIsSUFBQSx5QkFBTyxFQUFDLElBQUksRUFBRSxFQUFFLE9BQU8sRUFBRSxvREFBb0QsRUFBRSxDQUFDOztpREFDaEU7QUFLakI7SUFIQyxJQUFBLDRCQUFVLEdBQUU7SUFDWixJQUFBLDBCQUFRLEdBQUU7SUFDVixJQUFBLDJCQUFTLEVBQUMsR0FBRyxDQUFDOzttREFDSTtBQUtuQjtJQUhDLElBQUEsNEJBQVUsR0FBRTtJQUNaLElBQUEsMEJBQVEsR0FBRTtJQUNWLElBQUEsMkJBQVMsRUFBQyxFQUFFLENBQUM7OzBEQUNZO0FBSTFCO0lBRkMsSUFBQSw0QkFBVSxHQUFFO0lBQ1osSUFBQSw4QkFBWSxHQUFFOztvREFDSztBQUlwQjtJQUZDLElBQUEsNEJBQVUsR0FBRTtJQUNaLElBQUEsMEJBQVEsR0FBRTtrREFDQSxNQUFNLG9CQUFOLE1BQU07a0RBQWtCO0FBS25DO0lBSEMsSUFBQSw0QkFBVSxHQUFFO0lBQ1osSUFBQSwwQkFBUSxHQUFFO0lBQ1YsSUFBQSwyQkFBUyxFQUFDLElBQUksQ0FBQzs7a0RBQ0U7QUFLbEI7SUFIQyxJQUFBLDRCQUFVLEdBQUU7SUFDWixJQUFBLDBCQUFRLEdBQUU7SUFDVixJQUFBLDJCQUFTLEVBQUMsR0FBRyxDQUFDOztvREFDSyIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJDOlxcVXNlcnNcXEFiZHVsbGFoXFxvbmUtaW5ib3hcXGFwcHNcXGFwaVxcc3JjXFxtZXNzYWdlc1xcZHRvXFxjcmVhdGUtbWVzc2FnZS5kdG8udHMiXSwic291cmNlc0NvbnRlbnQiOlsiXHJcbmltcG9ydCB7XHJcbiAgSXNFbnVtLFxyXG4gIElzT3B0aW9uYWwsXHJcbiAgSXNTdHJpbmcsXHJcbiAgSXNVVUlELFxyXG4gIE1heExlbmd0aCxcclxuICBJc0RhdGVTdHJpbmcsXHJcbiAgSXNPYmplY3QsXHJcbiAgVmFsaWRhdGVJZixcclxuICBNYXRjaGVzLFxyXG59IGZyb20gJ2NsYXNzLXZhbGlkYXRvcic7XHJcblxyXG5leHBvcnQgZW51bSBNZXNzYWdlU291cmNlIHtcclxuICBXSEFUU0FQUCA9ICdXSEFUU0FQUCcsXHJcbiAgRU1BSUwgPSAnRU1BSUwnLFxyXG4gIFNNUyA9ICdTTVMnLFxyXG4gIFdFQl9VUExPQUQgPSAnV0VCX1VQTE9BRCcsXHJcbiAgQVBJID0gJ0FQSScsXHJcbn1cclxuXHJcbmV4cG9ydCBlbnVtIE1lc3NhZ2VUeXBlIHtcclxuICBURVhUID0gJ1RFWFQnLFxyXG4gIFZPSUNFID0gJ1ZPSUNFJyxcclxuICBJTUFHRSA9ICdJTUFHRScsXHJcbiAgRE9DVU1FTlQgPSAnRE9DVU1FTlQnLFxyXG59XHJcblxyXG5leHBvcnQgY2xhc3MgQ3JlYXRlTWVzc2FnZUR0byB7XHJcbiAgQElzRW51bShNZXNzYWdlU291cmNlKVxyXG4gIHNvdXJjZTogTWVzc2FnZVNvdXJjZTtcclxuXHJcbiAgQElzT3B0aW9uYWwoKVxyXG4gIEBJc0VudW0oTWVzc2FnZVR5cGUpXHJcbiAgdHlwZT86IE1lc3NhZ2VUeXBlO1xyXG5cclxuICBASXNPcHRpb25hbCgpXHJcbiAgQElzVVVJRCgpXHJcbiAgZGVwYXJ0bWVudElkPzogc3RyaW5nO1xyXG5cclxuICBASXNPcHRpb25hbCgpXHJcbiAgQElzU3RyaW5nKClcclxuICBATWF4TGVuZ3RoKDI1NSlcclxuICBzZW5kZXI/OiBzdHJpbmc7XHJcblxyXG4gIEBJc09wdGlvbmFsKClcclxuICBASXNTdHJpbmcoKVxyXG4gIEBNYXhMZW5ndGgoNTAwKVxyXG4gIHN1YmplY3Q/OiBzdHJpbmc7XHJcblxyXG4gIEBWYWxpZGF0ZUlmKChkdG86IENyZWF0ZU1lc3NhZ2VEdG8pID0+ICFkdG8udHlwZSB8fCBkdG8udHlwZSA9PT0gTWVzc2FnZVR5cGUuVEVYVClcclxuICBASXNTdHJpbmcoKVxyXG4gIEBNYXhMZW5ndGgoMjAwMDApXHJcbiAgQE1hdGNoZXMoL1xcUy8sIHsgbWVzc2FnZTogJ1RleHQgbWVzc2FnZXMgbXVzdCBub3QgYmUgZW1wdHkgb3Igd2hpdGVzcGFjZSBvbmx5JyB9KVxyXG4gIGNvbnRlbnQ/OiBzdHJpbmc7XHJcblxyXG4gIEBJc09wdGlvbmFsKClcclxuICBASXNTdHJpbmcoKVxyXG4gIEBNYXhMZW5ndGgoMjU1KVxyXG4gIHJlY2lwaWVudD86IHN0cmluZztcclxuXHJcbiAgQElzT3B0aW9uYWwoKVxyXG4gIEBJc1N0cmluZygpXHJcbiAgQE1heExlbmd0aCg2NClcclxuICBvcmlnaW5hbExhbmd1YWdlPzogc3RyaW5nO1xyXG5cclxuICBASXNPcHRpb25hbCgpXHJcbiAgQElzRGF0ZVN0cmluZygpXHJcbiAgcmVjZWl2ZWRBdD86IHN0cmluZztcclxuXHJcbiAgQElzT3B0aW9uYWwoKVxyXG4gIEBJc09iamVjdCgpXHJcbiAgbWV0YWRhdGE/OiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPjtcclxuXHJcbiAgQElzT3B0aW9uYWwoKVxyXG4gIEBJc1N0cmluZygpXHJcbiAgQE1heExlbmd0aCgyMDQ4KVxyXG4gIG1lZGlhVXJsPzogc3RyaW5nO1xyXG5cclxuICBASXNPcHRpb25hbCgpXHJcbiAgQElzU3RyaW5nKClcclxuICBATWF4TGVuZ3RoKDI1NSlcclxuICBleHRlcm5hbElkPzogc3RyaW5nO1xyXG59XHJcbiJdLCJ2ZXJzaW9uIjozfQ==
